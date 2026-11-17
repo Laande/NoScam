@@ -17,6 +17,7 @@ def setup_help_commands(tree, bot, db):
                 "`/add_hash` - Add a scam image hash to your server\n"
                 "`/remove_hash` - Remove a hash from your server\n"
                 "`/false_positive` - Mark/unmark a hash as false positive\n"
+                "`/hash_permission` - Grant/revoke hash permissions to a user or role\n"
                 "`/export_hashes` - Export your hashes to JSON\n"
                 "`/import_hashes` - Import hashes from JSON file"
             ),

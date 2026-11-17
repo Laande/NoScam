@@ -9,6 +9,13 @@ MAX_HASHES_DISPLAY = 25
 TOP_HASHES_LIMIT = 10
 PERMISSION_WARNING_COOLDOWN_MINUTES = 60
 
+HASH_PERMISSION_LEVELS = {
+    'none': 0,
+    'add': 1,
+    'moderate': 2,
+    'manage': 3,
+}
+
 ACTION_PERMISSION_NAMES = {
     'delete': 'Manage Messages',
     'mute': 'Timeout Members',

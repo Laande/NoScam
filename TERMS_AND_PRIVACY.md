@@ -115,6 +115,7 @@ Server administrators have the right to:
   - All detection history
   - All user reputation data
   - All false positives
+  - All hash permissions granted to users or roles
 - A confirmation process is required to prevent accidental deletion
 - Once deleted, this data cannot be recovered
 

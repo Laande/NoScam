@@ -291,7 +291,8 @@ def setup_config_commands(tree, bot, db):
                 "• All custom hashes\n"
                 "• All detection history\n"
                 "• All user reputation data\n"
-                "• All false positives\n\n"
+                "• All false positives\n"
+                "• All hash permissions (users and roles)\n\n"
                 "**This action cannot be undone!**\n\n"
                 "Click the button below to confirm."
             ),

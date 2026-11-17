@@ -5,12 +5,25 @@ import io
 
 from src.handlers.detection import check_images_for_scam
 from src.core.image_hash import calculate_image_hash
-from src.config import MAX_HASHES_DISPLAY, GITHUB_IMAGES_BASE_URL
+from src.config import MAX_HASHES_DISPLAY, GITHUB_IMAGES_BASE_URL, HASH_PERMISSION_LEVELS
 from src.utils.pagination import EmbedPaginator, create_hash_embeds
+from src.utils.permissions import get_hash_permission_level
 from src.utils.img_urls import extract_image_urls_from_message
 
 
 def setup_hash_commands(tree, bot, db):
+    async def require_hash_permission(interaction: discord.Interaction, required: str) -> bool:
+        level = await get_hash_permission_level(db, str(interaction.guild.id), interaction.user)
+        if level >= HASH_PERMISSION_LEVELS[required]:
+            return True
+
+        await interaction.response.send_message(
+            f"❌ You need the `{required}` hash permission or higher to use this command. "
+            "Ask an administrator to grant it with `/hash_permission`.",
+            ephemeral=True
+        )
+        return False
+
     async def hash_autocomplete(
         interaction: discord.Interaction,
         current: str,
@@ -73,8 +86,9 @@ def setup_hash_commands(tree, bot, db):
         image_url="Image URL",
         description="Optional description"
     )
-    @app_commands.default_permissions(administrator=True)
     async def add_hash(interaction: discord.Interaction, image_url: str, description: str = None):
+        if not await require_hash_permission(interaction, 'add'):
+            return
         await interaction.response.defer()
 
         try:
@@ -277,8 +291,9 @@ def setup_hash_commands(tree, bot, db):
     @tree.command(name="remove_hash", description="Remove a hash from this server")
     @app_commands.describe(hash_value="The hash to remove")
     @app_commands.autocomplete(hash_value=hash_autocomplete)
-    @app_commands.default_permissions(administrator=True)
     async def remove_hash(interaction: discord.Interaction, hash_value: str):
+        if not await require_hash_permission(interaction, 'moderate'):
+            return
         await interaction.response.defer()
         guild_id = str(interaction.guild.id)
         success = await db.delete_server_hash(guild_id, hash_value)
@@ -289,8 +304,9 @@ def setup_hash_commands(tree, bot, db):
             await interaction.followup.send("❌ Hash not found.", ephemeral=True)
 
     @tree.command(name="export_hashes", description="Export server hashes to JSON")
-    @app_commands.default_permissions(administrator=True)
     async def export_hashes(interaction: discord.Interaction):
+        if not await require_hash_permission(interaction, 'manage'):
+            return
         await interaction.response.defer(ephemeral=True)
 
         guild_id = str(interaction.guild.id)
@@ -310,8 +326,9 @@ def setup_hash_commands(tree, bot, db):
 
     @tree.command(name="import_hashes", description="Import hashes from JSON file")
     @app_commands.describe(file="JSON file containing hashes")
-    @app_commands.default_permissions(administrator=True)
     async def import_hashes(interaction: discord.Interaction, file: discord.Attachment):
+        if not await require_hash_permission(interaction, 'manage'):
+            return
         await interaction.response.defer(ephemeral=True)
 
         if not file.filename.endswith('.json'):
@@ -345,8 +362,9 @@ def setup_hash_commands(tree, bot, db):
         app_commands.Choice(name="Remove", value="remove")
     ])
     @app_commands.autocomplete(hash_value=false_positive_autocomplete)
-    @app_commands.default_permissions(administrator=True)
     async def false_positive(interaction: discord.Interaction, action: app_commands.Choice[str], hash_value: str):
+        if not await require_hash_permission(interaction, 'moderate'):
+            return
         await interaction.response.defer()
         guild_id = str(interaction.guild.id)
 

@@ -10,6 +10,7 @@ from src.handlers.detection import check_images_for_scam, process_detection_queu
 from src.handlers.notifications import send_user_warning, send_scam_report, send_warning_report
 from src.handlers.moderation import perform_auto_action, send_delete_permission_warning
 from src.commands.hash_commands import setup_hash_commands
+from src.commands.hash_permission_commands import setup_hash_permission_commands
 from src.commands.config_commands import setup_config_commands
 from src.commands.help_commands import setup_help_commands
 from src.utils.messages import get_welcome_embed, get_setup_required_embed
@@ -46,6 +47,7 @@ class Bot(discord.Client):
         self.status_task = asyncio.create_task(self.update_presence_loop())
         
         setup_hash_commands(self.tree, self, self.db)
+        setup_hash_permission_commands(self.tree, self, self.db)
         setup_config_commands(self.tree, self, self.db)
         setup_help_commands(self.tree, self, self.db)
     

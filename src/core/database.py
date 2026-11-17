@@ -78,6 +78,16 @@ class Database:
                     PRIMARY KEY (guild_id, user_id)
                 )
             ''')
+
+            await conn.execute('''
+                CREATE TABLE IF NOT EXISTS server_hash_permissions (
+                    guild_id TEXT NOT NULL,
+                    target_type TEXT NOT NULL,
+                    target_id TEXT NOT NULL,
+                    level TEXT NOT NULL DEFAULT 'none',
+                    PRIMARY KEY (guild_id, target_type, target_id)
+                )
+            ''')
             
             await conn.execute('CREATE INDEX IF NOT EXISTS idx_detections_guild ON detections(guild_id)')
             await conn.execute('CREATE INDEX IF NOT EXISTS idx_detections_hash ON detections(guild_id, hash)')
@@ -230,6 +240,44 @@ class Database:
             ''', (guild_id, hash_value))
             deleted = cursor.rowcount > 0
         return deleted
+
+    async def set_hash_permission(self, guild_id: str, target_type: str, target_id: str, level: str) -> bool:
+        async with self.get_connection() as conn:
+            if level == 'none':
+                cursor = await conn.execute('''
+                    DELETE FROM server_hash_permissions
+                    WHERE guild_id = ? AND target_type = ? AND target_id = ?
+                ''', (guild_id, target_type, target_id))
+                return cursor.rowcount > 0
+
+            await conn.execute('''
+                INSERT INTO server_hash_permissions (guild_id, target_type, target_id, level)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(guild_id, target_type, target_id) DO UPDATE SET level = excluded.level
+            ''', (guild_id, target_type, target_id, level))
+        return True
+
+    async def get_hash_permissions(self, guild_id: str) -> List[Dict]:
+        async with self.get_connection() as conn:
+            async with conn.execute('''
+                SELECT target_type, target_id, level
+                FROM server_hash_permissions WHERE guild_id = ?
+            ''', (guild_id,)) as cursor:
+                results = await cursor.fetchall()
+
+        return [
+            {'target_type': row[0], 'target_id': row[1], 'level': row[2]}
+            for row in results
+        ]
+
+    async def get_hash_permission(self, guild_id: str, target_type: str, target_id: str) -> Optional[str]:
+        async with self.get_connection() as conn:
+            async with conn.execute('''
+                SELECT level FROM server_hash_permissions
+                WHERE guild_id = ? AND target_type = ? AND target_id = ?
+            ''', (guild_id, target_type, target_id)) as cursor:
+                result = await cursor.fetchone()
+        return result[0] if result else 'none'
     
     def get_global_hashes(self) -> List[Dict]:
         try:
@@ -434,6 +482,7 @@ class Database:
             await conn.execute('DELETE FROM detections WHERE guild_id = ?', (guild_id,))
             await conn.execute('DELETE FROM false_positives WHERE guild_id = ?', (guild_id,))
             await conn.execute('DELETE FROM user_reputation WHERE guild_id = ?', (guild_id,))
+            await conn.execute('DELETE FROM server_hash_permissions WHERE guild_id = ?', (guild_id,))
     
     async def get_last_notification_sent(self, guild_id: str, user_id: str) -> Optional[str]:
         async with self.get_connection() as conn:
