@@ -1,5 +1,9 @@
 import asyncio
 
+import discord
+from discord import app_commands
+
+from src.commands.hash_commands import setup_hash_commands
 from src.core.database import Database
 from src.utils.permissions import (
     get_hash_permission_level,
@@ -70,6 +74,18 @@ def test_hash_permission_target_resolution_detects_type():
 
     target_id, preferred_type = parse_hash_permission_target('999')
     assert asyncio.run(resolve_hash_permission_target(guild, target_id, preferred_type)) == (None, None)
+
+
+def test_hash_commands_are_hidden_without_manage_messages():
+    async def scenario():
+        client = discord.Client(intents=discord.Intents.default())
+        tree = app_commands.CommandTree(client)
+        setup_hash_commands(tree, client, None)
+
+        for name in ('add_hash', 'remove_hash', 'false_positive', 'import_hashes', 'export_hashes'):
+            assert tree.get_command(name).default_permissions == discord.Permissions(manage_messages=True)
+
+    asyncio.run(scenario())
 
 
 def test_hash_permission_level_resolution():

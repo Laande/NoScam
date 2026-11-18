@@ -86,6 +86,7 @@ def setup_hash_commands(tree, bot, db):
         image_url="Image URL",
         description="Optional description"
     )
+    @app_commands.default_permissions(manage_messages=True)
     async def add_hash(interaction: discord.Interaction, image_url: str, description: str = None):
         if not await require_hash_permission(interaction, 'add'):
             return
@@ -291,6 +292,7 @@ def setup_hash_commands(tree, bot, db):
     @tree.command(name="remove_hash", description="Remove a hash from this server")
     @app_commands.describe(hash_value="The hash to remove")
     @app_commands.autocomplete(hash_value=hash_autocomplete)
+    @app_commands.default_permissions(manage_messages=True)
     async def remove_hash(interaction: discord.Interaction, hash_value: str):
         if not await require_hash_permission(interaction, 'moderate'):
             return
@@ -304,6 +306,7 @@ def setup_hash_commands(tree, bot, db):
             await interaction.followup.send("❌ Hash not found.", ephemeral=True)
 
     @tree.command(name="export_hashes", description="Export server hashes to JSON")
+    @app_commands.default_permissions(manage_messages=True)
     async def export_hashes(interaction: discord.Interaction):
         if not await require_hash_permission(interaction, 'manage'):
             return
@@ -326,6 +329,7 @@ def setup_hash_commands(tree, bot, db):
 
     @tree.command(name="import_hashes", description="Import hashes from JSON file")
     @app_commands.describe(file="JSON file containing hashes")
+    @app_commands.default_permissions(manage_messages=True)
     async def import_hashes(interaction: discord.Interaction, file: discord.Attachment):
         if not await require_hash_permission(interaction, 'manage'):
             return
@@ -362,6 +366,7 @@ def setup_hash_commands(tree, bot, db):
         app_commands.Choice(name="Remove", value="remove")
     ])
     @app_commands.autocomplete(hash_value=false_positive_autocomplete)
+    @app_commands.default_permissions(manage_messages=True)
     async def false_positive(interaction: discord.Interaction, action: app_commands.Choice[str], hash_value: str):
         if not await require_hash_permission(interaction, 'moderate'):
             return
