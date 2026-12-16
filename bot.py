@@ -204,7 +204,8 @@ async def scan_message(message):
         print(f"No server config found for guild {guild_id}.")
         return
     
-    if str(message.channel.id) == server_config.get('blacklist_channel_id'):
+    channel_id = str(message.channel.id)
+    if channel_id in (server_config.get('blacklist_channel_id'), server_config.get('report_channel_id')):
         return
     
     if message.author.bot:
