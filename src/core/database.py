@@ -32,6 +32,7 @@ class Database:
                     warning_threshold INTEGER DEFAULT 10,
                     use_global_hashes INTEGER DEFAULT 1,
                     scan_bot_messages INTEGER DEFAULT 0,
+                    scan_message_updates INTEGER DEFAULT 0,
                     permission_warning_muted INTEGER DEFAULT 0,
                     active INTEGER DEFAULT 1
                 )
@@ -103,6 +104,8 @@ class Database:
                 await conn.execute('ALTER TABLE server_config ADD COLUMN blacklist_channel_id TEXT')
             if 'permission_warning_muted' not in columns:
                 await conn.execute('ALTER TABLE server_config ADD COLUMN permission_warning_muted INTEGER DEFAULT 0')
+            if 'scan_message_updates' not in columns:
+                await conn.execute('ALTER TABLE server_config ADD COLUMN scan_message_updates INTEGER DEFAULT 0')
             
             # Ensure legacy databases include last_notification_sent column
             async with conn.execute("PRAGMA table_info(user_reputation)") as cursor:
@@ -113,7 +116,7 @@ class Database:
     async def get_server_config(self, guild_id: str) -> Optional[Dict]:
         async with self.get_connection() as conn:
             async with conn.execute('''
-                SELECT report_channel_id, blacklist_channel_id, default_action, hash_threshold, warning_threshold, use_global_hashes, scan_bot_messages, permission_warning_muted, active
+                SELECT report_channel_id, blacklist_channel_id, default_action, hash_threshold, warning_threshold, use_global_hashes, scan_bot_messages, scan_message_updates, permission_warning_muted, active
                 FROM server_config WHERE guild_id = ?
             ''', (guild_id,)) as cursor:
                 result = await cursor.fetchone()
@@ -127,8 +130,9 @@ class Database:
                 'warning_threshold': result[4] if result[4] is not None else 10,
                 'use_global_hashes': result[5] if result[5] is not None else 1,
                 'scan_bot_messages': result[6] if result[6] is not None else 0,
-                'permission_warning_muted': result[7] if result[7] is not None else 0,
-                'active': result[8] if result[8] is not None else 1
+                'scan_message_updates': result[7] if result[7] is not None else 0,
+                'permission_warning_muted': result[8] if result[8] is not None else 0,
+                'active': result[9] if result[9] is not None else 1
             }
         return None
     
@@ -194,6 +198,14 @@ class Database:
                 VALUES (?, ?)
                 ON CONFLICT(guild_id) DO UPDATE SET scan_bot_messages = ?
             ''', (guild_id, 1 if scan_bots else 0, 1 if scan_bots else 0))
+
+    async def set_scan_message_updates(self, guild_id: str, scan_updates: bool):
+        async with self.get_connection() as conn:
+            await conn.execute('''
+                INSERT INTO server_config (guild_id, scan_message_updates)
+                VALUES (?, ?)
+                ON CONFLICT(guild_id) DO UPDATE SET scan_message_updates = ?
+            ''', (guild_id, 1 if scan_updates else 0, 1 if scan_updates else 0))
     
     async def set_server_active(self, guild_id: str, active: bool):
         async with self.get_connection() as conn:

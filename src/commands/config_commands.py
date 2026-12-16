@@ -131,6 +131,27 @@ def setup_config_commands(tree, bot, db):
             f"✅ Bot message scanning **{status}** for this server.\n"
             f"{'The bot will now scan messages from other bots.' if scan_bots else 'The bot will now ignore messages from other bots.'}"
         )
+
+    @tree.command(name="scan_message_updates", description="Enable or disable scanning messages when attachments are edited/added")
+    @app_commands.describe(enabled="Enable or disable scanning on message attachment updates")
+    @app_commands.choices(enabled=[
+        app_commands.Choice(name="Enabled", value="true"),
+        app_commands.Choice(name="Disabled", value="false")
+    ])
+    @app_commands.default_permissions(administrator=True)
+    async def scan_message_updates(interaction: discord.Interaction, enabled: app_commands.Choice[str]):
+        await interaction.response.defer()
+        guild_id = str(interaction.guild.id)
+        scan_updates = enabled.value == "true"
+
+        await db.set_scan_message_updates(guild_id, scan_updates)
+        bot.invalidate_config_cache(guild_id)
+
+        status = "enabled" if scan_updates else "disabled"
+        await interaction.followup.send(
+            f"✅ Message update scanning **{status}** for this server.\n"
+            f"{'The bot will scan messages when attachments are edited or added.' if scan_updates else 'The bot will ignore message updates.'}"
+        )
     
     @tree.command(name="info", description="Show informations about the server's configuration and statistics")
     @app_commands.default_permissions(moderate_members=True)
@@ -165,6 +186,9 @@ def setup_config_commands(tree, bot, db):
             
             scan_bots_status = "✅ Enabled" if server_config.get('scan_bot_messages', 0) == 1 else "❌ Disabled"
             embed.add_field(name="Scan Bot Messages", value=scan_bots_status, inline=True)
+
+            scan_updates_status = "? Enabled" if server_config.get('scan_message_updates', 0) == 1 else "? Disabled"
+            embed.add_field(name="Scan Message Updates", value=scan_updates_status, inline=True)
             
             if server_config.get('blacklist_channel_id'):
                 blacklisted = bot.get_channel(int(server_config['blacklist_channel_id']))

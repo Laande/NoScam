@@ -186,8 +186,7 @@ async def get_cached_config(guild_id: str):
     bot.server_config_cache[guild_id] = (config, current_time)
     return config
 
-@bot.event
-async def on_message(message):
+async def scan_message(message):
     if not message.guild:
         return
     
@@ -271,7 +270,50 @@ async def on_message(message):
             result['message_content'],
             result['message_jump_url']
         ))
-        
+
+
+@bot.event
+async def on_message(message):
+    await scan_message(message)
+
+
+@bot.event
+async def on_raw_message_edit(payload: discord.RawMessageUpdateEvent):
+    guild_id = payload.guild_id
+    if guild_id is None:
+        return
+
+    server_config = await get_cached_config(str(guild_id))
+    if not server_config or server_config.get('scan_message_updates', 0) != 1:
+        return
+
+    data = payload.data
+    if 'attachments' not in data:
+        return
+
+    after_urls = set(extract_image_urls_from_message(data, attachments_only=True))
+    if payload.cached_message is not None:
+        before_urls = set(extract_image_urls_from_message(payload.cached_message, attachments_only=True))
+        if not (after_urls - before_urls):
+            return
+    else:
+        if not after_urls:
+            return
+
+    channel = bot.get_channel(payload.channel_id)
+    if channel is None:
+        try:
+            channel = await bot.fetch_channel(payload.channel_id)
+        except Exception:
+            return
+
+    try:
+        message = await channel.fetch_message(payload.message_id)
+    except Exception:
+        return
+
+    await scan_message(message)
+
 
 @bot.event
 async def on_guild_remove(guild):
