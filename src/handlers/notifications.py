@@ -55,7 +55,14 @@ async def send_user_warning(message, action, guild_name, db, guild_id, cooldown_
         print(f"Could not DM {message.author.id}: {e.status} (error code: {e.code}): {e.text}")
         return False
 
-async def send_report(bot, db, message, match, distance, image_file, message_content, message_jump_url, warning=False):
+async def send_report(bot, db, message, result, deleted=False, previous_detections=0):
+    match = result['match']
+    distance = result['distance']
+    image_file = result['image_file']
+    message_content = result['message_content']
+    message_jump_url = result['message_jump_url']
+    warning = result.get('warning', False)
+
     guild_id = str(message.guild.id)
     server_config = await db.get_server_config(guild_id)
     
@@ -85,17 +92,15 @@ async def send_report(bot, db, message, match, distance, image_file, message_con
     
     embed.add_field(name="User", value=f"{message.author.mention}\n-# {message.author.id}", inline=True)
     
-    reputation = None
-    if not warning:
-        reputation = await db.get_user_reputation(guild_id, str(message.author.id))
-        if reputation:
-            embed.add_field(
-                name="User Reputation",
-                value=f"⚠️ {reputation['detection_count']} previous detections",
-                inline=True
-            )
-        else:
-            embed.add_field(name="\u200b", value="\u200b", inline=True)
+    if not warning and previous_detections > 0:
+        plural = 's' if previous_detections > 1 else ''
+        embed.add_field(
+            name="User Reputation",
+            value=f"⚠️ {previous_detections} previous detection{plural}",
+            inline=True
+        )
+    else:
+        embed.add_field(name="\u200b", value="\u200b", inline=True)
     
     embed.add_field(name="\u200b", value="\u200b", inline=True)
     
@@ -111,7 +116,8 @@ async def send_report(bot, db, message, match, distance, image_file, message_con
         embed.add_field(name="Message Edited", value=f"Original message sent <t:{int(message.created_at.timestamp())}:R>", inline=True)
     
     embed.add_field(name="Description", value=match.get('description', 'N/A'), inline=False)
-    embed.add_field(name="Message Link", value=f"[Go to message]({message_jump_url})", inline=False)
+    if not deleted:
+        embed.add_field(name="Message Link", value=f"[Go to message]({message_jump_url})", inline=False)
     embed.set_image(url=f"attachment://{image_file.filename}")
     embed.set_footer(text=footer)
     

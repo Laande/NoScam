@@ -228,6 +228,9 @@ async def scan_message(message):
     if not result:
         return
     
+    deleted = False
+    previous_detections = 0
+
     if result.get('detected'):
         user_id = str(message.author.id)
         server_config = await get_cached_config(guild_id)
@@ -236,6 +239,7 @@ async def scan_message(message):
         if action != 'none':
             try:
                 await message.delete()
+                deleted = True
             except discord.Forbidden as e:
                 try:
                     await send_delete_permission_warning(bot, bot.db, message.guild)
@@ -247,6 +251,9 @@ async def scan_message(message):
         asyncio.create_task(send_user_warning(message, action, message.guild.name, bot.db, guild_id, cooldown_minutes=5))
         asyncio.create_task(perform_auto_action(message.author, action, guild=message.guild, bot=bot, db=bot.db))
         
+        reputation = await bot.db.get_user_reputation(guild_id, user_id)
+        previous_detections = reputation['detection_count'] if reputation else 0
+        
         await detection_queue.put({
             'guild_id': guild_id,
             'user_id': user_id,
@@ -257,12 +264,9 @@ async def scan_message(message):
         bot,
         bot.db,
         message,
-        result['match'],
-        result['distance'],
-        result['image_file'],
-        result['message_content'],
-        result['message_jump_url'],
-        warning=result.get('warning', False)
+        result,
+        deleted=deleted,
+        previous_detections=previous_detections
     ))
 
 
