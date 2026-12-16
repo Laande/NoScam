@@ -78,6 +78,9 @@ async def send_scam_report(bot, db, message, match, distance, image_file, messag
     embed.add_field(name="Channel", value=message.channel.mention, inline=True)
     embed.add_field(name="Hash Distance", value=f"{distance}", inline=True)
     
+    if message.edited_at:
+        embed.add_field(name="Message Edited", value=f"Original message sent <t:{int(message.created_at.timestamp())}:R>", inline=True)
+    
     reputation = await db.get_user_reputation(guild_id, str(message.author.id))
     if reputation:
         embed.add_field(
@@ -124,6 +127,9 @@ async def send_warning_report(bot, db, message, match, distance, image_file, mes
     embed.add_field(name="User", value=f"{message.author.mention} ({message.author.id})", inline=False)
     embed.add_field(name="Channel", value=message.channel.mention, inline=True)
     embed.add_field(name="Hash Distance", value=f"{distance}", inline=True)
+
+    if message.edited_at:
+        embed.add_field(name="Message Edited", value=f"Original message sent <t:{int(message.created_at.timestamp())}:R>", inline=True)
 
     if message_content:
         content_display = message_content[:1024]
