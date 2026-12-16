@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 
 from src.core.database import Database
 from src.handlers.detection import check_images_for_scam, process_detection_queue, detection_queue
-from src.handlers.notifications import send_user_warning, send_scam_report, send_warning_report
+from src.handlers.notifications import send_user_warning, send_report
 from src.handlers.moderation import perform_auto_action, send_delete_permission_warning
 from src.commands.hash_commands import setup_hash_commands
 from src.commands.hash_permission_commands import setup_hash_permission_commands
@@ -225,7 +225,10 @@ async def scan_message(message):
         if detection.get('warning') and result is None:
             result = detection
 
-    if result and result.get('detected'):
+    if not result:
+        return
+    
+    if result.get('detected'):
         user_id = str(message.author.id)
         server_config = await get_cached_config(guild_id)
         action = server_config['default_action'] if server_config and server_config['default_action'] else DEFAULT_ACTION
@@ -244,33 +247,23 @@ async def scan_message(message):
         asyncio.create_task(send_user_warning(message, action, message.guild.name, bot.db, guild_id, cooldown_minutes=5))
         asyncio.create_task(perform_auto_action(message.author, action, guild=message.guild, bot=bot, db=bot.db))
         
-        asyncio.create_task(send_scam_report(
-            bot,
-            bot.db,
-            message,
-            result['match'],
-            result['distance'],
-            result['image_file'],
-            result['message_content'],
-            result['message_jump_url']
-        ))
-        
         await detection_queue.put({
             'guild_id': guild_id,
             'user_id': user_id,
             'hash': result['match']['hash']
         })
-    elif result and result.get('warning'):
-        asyncio.create_task(send_warning_report(
-            bot,
-            bot.db,
-            message,
-            result['match'],
-            result['distance'],
-            result['image_file'],
-            result['message_content'],
-            result['message_jump_url']
-        ))
+
+    asyncio.create_task(send_report(
+        bot,
+        bot.db,
+        message,
+        result['match'],
+        result['distance'],
+        result['image_file'],
+        result['message_content'],
+        result['message_jump_url'],
+        warning=result.get('warning', False)
+    ))
 
 
 @bot.event
