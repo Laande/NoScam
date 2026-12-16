@@ -91,16 +91,16 @@ def setup_config_commands(tree, bot, db):
         await interaction.followup.send(msg)
 
     @tree.command(name="toggle_global_hashes", description="Enable or disable global hash database")
-    @app_commands.describe(enabled="Enable or disable global hashes")
-    @app_commands.choices(enabled=[
-        app_commands.Choice(name="Enabled", value="true"),
-        app_commands.Choice(name="Disabled", value="false")
+    @app_commands.describe(toggle="Choose Enable to turn on, Disable to turn off")
+    @app_commands.choices(toggle=[
+        app_commands.Choice(name="Enable", value="true"),
+        app_commands.Choice(name="Disable", value="false")
     ])
     @app_commands.default_permissions(administrator=True)
-    async def toggle_global_hashes(interaction: discord.Interaction, enabled: app_commands.Choice[str]):
+    async def toggle_global_hashes(interaction: discord.Interaction, toggle: app_commands.Choice[str]):
         await interaction.response.defer()
         guild_id = str(interaction.guild.id)
-        use_global = enabled.value == "true"
+        use_global = toggle.value == "true"
         
         await db.set_use_global_hashes(guild_id, use_global)
         bot.invalidate_config_cache(guild_id)
@@ -112,16 +112,16 @@ def setup_config_commands(tree, bot, db):
         )
     
     @tree.command(name="toggle_scan_bots", description="Enable or disable scanning messages from bots")
-    @app_commands.describe(enabled="Enable or disable bot message scanning")
-    @app_commands.choices(enabled=[
-        app_commands.Choice(name="Enabled", value="true"),
-        app_commands.Choice(name="Disabled", value="false")
+    @app_commands.describe(toggle="Choose Enable to turn on, Disable to turn off")
+    @app_commands.choices(toggle=[
+        app_commands.Choice(name="Enable", value="true"),
+        app_commands.Choice(name="Disable", value="false")
     ])
     @app_commands.default_permissions(administrator=True)
-    async def toggle_scan_bots(interaction: discord.Interaction, enabled: app_commands.Choice[str]):
+    async def toggle_scan_bots(interaction: discord.Interaction, toggle: app_commands.Choice[str]):
         await interaction.response.defer()
         guild_id = str(interaction.guild.id)
-        scan_bots = enabled.value == "true"
+        scan_bots = toggle.value == "true"
         
         await db.set_scan_bot_messages(guild_id, scan_bots)
         bot.invalidate_config_cache(guild_id)
@@ -133,16 +133,16 @@ def setup_config_commands(tree, bot, db):
         )
 
     @tree.command(name="scan_message_updates", description="Enable or disable scanning messages when attachments are edited/added")
-    @app_commands.describe(enabled="Enable or disable scanning on message attachment updates")
-    @app_commands.choices(enabled=[
-        app_commands.Choice(name="Enabled", value="true"),
-        app_commands.Choice(name="Disabled", value="false")
+    @app_commands.describe(toggle="Choose Enable to turn on, Disable to turn off")
+    @app_commands.choices(toggle=[
+        app_commands.Choice(name="Enable", value="true"),
+        app_commands.Choice(name="Disable", value="false")
     ])
     @app_commands.default_permissions(administrator=True)
-    async def scan_message_updates(interaction: discord.Interaction, enabled: app_commands.Choice[str]):
+    async def scan_message_updates(interaction: discord.Interaction, toggle: app_commands.Choice[str]):
         await interaction.response.defer()
         guild_id = str(interaction.guild.id)
-        scan_updates = enabled.value == "true"
+        scan_updates = toggle.value == "true"
 
         await db.set_scan_message_updates(guild_id, scan_updates)
         bot.invalidate_config_cache(guild_id)
@@ -187,7 +187,7 @@ def setup_config_commands(tree, bot, db):
             scan_bots_status = "✅ Enabled" if server_config.get('scan_bot_messages', 0) == 1 else "❌ Disabled"
             embed.add_field(name="Scan Bot Messages", value=scan_bots_status, inline=True)
 
-            scan_updates_status = "? Enabled" if server_config.get('scan_message_updates', 0) == 1 else "? Disabled"
+            scan_updates_status = "✅ Enabled" if server_config.get('scan_message_updates', 0) == 1 else "❌ Disabled"
             embed.add_field(name="Scan Message Updates", value=scan_updates_status, inline=True)
             
             if server_config.get('blacklist_channel_id'):
