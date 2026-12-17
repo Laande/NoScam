@@ -33,6 +33,7 @@ class Database:
     
     async def init_database(self):
         async with self.get_connection() as conn:
+            await conn.execute('PRAGMA journal_mode=WAL')
             await conn.execute('''
                 CREATE TABLE IF NOT EXISTS server_config (
                     guild_id TEXT PRIMARY KEY,
