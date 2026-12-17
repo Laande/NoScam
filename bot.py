@@ -198,6 +198,17 @@ async def scan_message(message):
     ):
         return
     
+    image_urls = extract_image_urls_from_message(message)
+    if not image_urls:
+        return
+    
+    await process_message_images(message, image_urls)
+
+
+async def process_message_images(message, image_urls):
+    if not message.guild:
+        return
+    
     guild_id = str(message.guild.id)
     server_config = await get_cached_config(guild_id)
     
@@ -213,10 +224,6 @@ async def scan_message(message):
         scan_bots = server_config.get('scan_bot_messages', 0) == 1
         if not scan_bots:
             return
-    
-    image_urls = extract_image_urls_from_message(message)
-    if not image_urls:
-        return
     
     result = None
     async for detection in check_images_for_scam(message, image_urls, bot.session, bot.db):
@@ -286,32 +293,20 @@ async def on_raw_message_edit(payload: discord.RawMessageUpdateEvent):
     if not server_config or server_config.get('scan_message_updates', 1) != 1:
         return
 
-    data = payload.data
-    if 'attachments' not in data:
+    image_urls = extract_image_urls_from_message(payload.data)
+    if payload.cached_message is not None:
+        old_urls = set(extract_image_urls_from_message(payload.cached_message))
+        image_urls = [url for url in image_urls if url not in old_urls]
+    if not image_urls:
         return
 
-    after_urls = set(extract_image_urls_from_message(data, attachments_only=True))
-    if payload.cached_message is not None:
-        before_urls = set(extract_image_urls_from_message(payload.cached_message, attachments_only=True))
-        if not (after_urls - before_urls):
-            return
-    else:
-        if not after_urls:
-            return
-
-    channel = bot.get_channel(payload.channel_id)
-    if channel is None:
-        try:
-            channel = await bot.fetch_channel(payload.channel_id)
-        except Exception:
-            return
-
     try:
+        channel = bot.get_channel(payload.channel_id) or await bot.fetch_channel(payload.channel_id)
         message = await channel.fetch_message(payload.message_id)
     except Exception:
         return
 
-    await scan_message(message)
+    await process_message_images(message, image_urls)
 
 
 @bot.event

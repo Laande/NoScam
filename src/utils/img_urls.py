@@ -16,7 +16,7 @@ def _is_image_attachment(att) -> bool:
     )
 
 
-def extract_image_urls_from_message(message, *, attachments_only=False) -> list:
+def extract_image_urls_from_message(message) -> list:
     image_urls = []
 
     message_sources = [message, *(_get(message, 'message_snapshots', []) or [])]
@@ -25,9 +25,6 @@ def extract_image_urls_from_message(message, *, attachments_only=False) -> list:
             url = _get(att, 'url') or _get(att, 'proxy_url')
             if url and _is_image_attachment(att):
                 image_urls.append(url)
-
-        if attachments_only:
-            continue
 
         for embed in (_get(message_source, 'embeds', []) or []):
             embed_type = _get(embed, 'type')
