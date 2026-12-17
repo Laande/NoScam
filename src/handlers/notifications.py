@@ -72,9 +72,7 @@ async def send_report(bot, db, message, result, deleted=False, previous_detectio
     report_channel = bot.get_channel(int(server_config['report_channel_id']))
     if not report_channel:
         return
-    
-    is_fp = await db.is_false_positive(guild_id, match['hash'])
-    
+        
     if warning:
         title = "⚠️ Suspicious Image Warning"
         color = discord.Color.orange()
@@ -115,12 +113,16 @@ async def send_report(bot, db, message, result, deleted=False, previous_detectio
     if message.edited_at:
         embed.add_field(name="Message Edited", value=f"Original message sent <t:{int(message.created_at.timestamp())}:R>", inline=True)
     
-    embed.add_field(name="Description", value=match.get('description', 'N/A'), inline=False)
+    if description := match.get('description'):
+        embed.add_field(name="Description", value=description, inline=False)
+    
     if not deleted:
         embed.add_field(name="Message Link", value=f"[Go to message]({message_jump_url})", inline=False)
+    
     embed.set_image(url=f"attachment://{image_file.filename}")
     embed.set_footer(text=footer)
     
+    is_fp = await db.is_false_positive(guild_id, match['hash'])
     view = ActionButtons(message.author.id, message.guild.id, match['hash'], bot, db, is_false_positive=is_fp, member=message.author)
     
     try:
