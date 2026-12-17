@@ -9,8 +9,8 @@ def calculate_image_hash(image_bytes):
         # Suppress PIL warnings about truncated files
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", UserWarning)
-            image = Image.open(io.BytesIO(image_bytes))
-            return str(imagehash.average_hash(image))
+            with Image.open(io.BytesIO(image_bytes)) as image:
+                return str(imagehash.average_hash(image))
     except Exception as e:
         raise ValueError(f"Failed to process image: {e}")
 

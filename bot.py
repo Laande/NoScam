@@ -50,6 +50,7 @@ class Bot(discord.Client):
         setup_hash_permission_commands(self.tree, self, self.db)
         setup_config_commands(self.tree, self, self.db)
         setup_help_commands(self.tree, self, self.db)
+        await self.tree.sync()
     
     async def update_presence_loop(self):
         await self.wait_until_ready()
@@ -101,7 +102,6 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
 
 @bot.event
 async def on_ready():
-    await bot.tree.sync()
     print(f'Bot connected as {bot.user}')
     
     await sync_server_statuses()
