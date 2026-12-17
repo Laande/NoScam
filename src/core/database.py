@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 class Database:
     def __init__(self, db_path='scam_detector.db'):
         self.db_path = db_path
+        self._global_hashes_cache = None
     
     @asynccontextmanager
     async def get_connection(self):
@@ -292,10 +293,14 @@ class Database:
         return result[0] if result else 'none'
     
     def get_global_hashes(self) -> List[Dict]:
+        if self._global_hashes_cache is not None:
+            return self._global_hashes_cache
+
         try:
             with open('global_hashes.json', 'r', encoding='utf-8') as f:
                 data = json.load(f)
-                return data.get('hashes', [])
+                self._global_hashes_cache = data.get('hashes', [])
+                return self._global_hashes_cache
         except (FileNotFoundError, json.JSONDecodeError) as e:
             print(f"Warning: Could not load global hashes: {e}. Continuing with server-specific hashes only.")
             return []
