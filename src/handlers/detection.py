@@ -34,8 +34,10 @@ async def check_images_for_scam(message, image_urls, session, db):
                         continue
 
                     image_bytes = await resp.read()
-                    image_hash = calculate_image_hash(image_bytes)
-                    match, distance, status = find_best_hash(image_hash, all_hashes, threshold, warning_threshold)
+                    image_hash = await asyncio.to_thread(calculate_image_hash, image_bytes)
+                    match, distance, status = await asyncio.to_thread(
+                        find_best_hash, image_hash, all_hashes, threshold, warning_threshold
+                    )
 
                     detected = status == 'detected'
                     warning = status == 'warning'
