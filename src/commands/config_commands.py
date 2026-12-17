@@ -153,36 +153,38 @@ def setup_config_commands(tree, bot, db):
         
         embed.add_field(name="Global Hashes", value=f"{stats['global_count']}", inline=True)
         embed.add_field(name="Server Hashes", value=f"{stats['server_count']}", inline=True)
-        embed.add_field(name="False Positives", value=f"{len(false_positives)}", inline=True)
-        
         embed.add_field(name="Total Hashes", value=f"{stats['total']}", inline=True)
+        
         embed.add_field(name="Total Detections", value=f"{detection_stats['total_detections']}", inline=True)
+        embed.add_field(name="False Positives", value=f"{len(false_positives)}", inline=True)
+        embed.add_field(name="\u200b", value="\u200b", inline=True)
         
         if server_config:
             embed.add_field(name="Current Threshold", value=f"{server_config['hash_threshold']}", inline=True)
             warning_value = "Disabled" if server_config['warning_threshold'] == 0 else str(server_config['warning_threshold'])
             embed.add_field(name="Warning Threshold", value=warning_value, inline=True)
             embed.add_field(name="Auto Action", value=f"{server_config['default_action']}", inline=True)
+            
             global_status = "✅ Enabled" if server_config.get('use_global_hashes', 1) == 1 else "❌ Disabled"
             embed.add_field(name="Global Hashes Status", value=global_status, inline=True)
-            
             scan_bots_status = "✅ Enabled" if server_config.get('scan_bot_messages', 0) == 1 else "❌ Disabled"
             embed.add_field(name="Scan Bot Messages", value=scan_bots_status, inline=True)
-
-            scan_updates_status = "✅ Enabled" if server_config.get('scan_message_updates', 0) == 1 else "❌ Disabled"
+            scan_updates_status = "✅ Enabled" if server_config.get('scan_message_updates', 1) == 1 else "❌ Disabled"
             embed.add_field(name="Scan Message Updates", value=scan_updates_status, inline=True)
             
-            if server_config.get('blacklist_channel_id'):
-                blacklisted = bot.get_channel(int(server_config['blacklist_channel_id']))
-                if blacklisted:
-                    embed.add_field(name="Ignored Channel", value=blacklisted.mention, inline=True)
-                else:
-                    embed.add_field(name="Ignored Channel", value=f"Channel ID {server_config['blacklist_channel_id']} (not found)", inline=True)
-
             if server_config['report_channel_id']:
                 channel = bot.get_channel(int(server_config['report_channel_id']))
-                if channel:
-                    embed.add_field(name="Report Channel", value=channel.mention, inline=True)
+                report_value = channel.mention if channel else f"Channel ID {server_config['report_channel_id']} (not found)"
+            else:
+                report_value = "Not set"
+            embed.add_field(name="Report Channel", value=report_value, inline=True)
+
+            if server_config.get('blacklist_channel_id'):
+                blacklisted = bot.get_channel(int(server_config['blacklist_channel_id']))
+                ignored_value = blacklisted.mention if blacklisted else f"Channel ID {server_config['blacklist_channel_id']} (not found)"
+            else:
+                ignored_value = "Not set"
+            embed.add_field(name="Ignored Channel", value=ignored_value, inline=True)
         
         if detection_stats['top_hashes']:
             top_list = "\n".join([
