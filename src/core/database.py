@@ -32,7 +32,7 @@ class Database:
                     warning_threshold INTEGER DEFAULT 10,
                     use_global_hashes INTEGER DEFAULT 1,
                     scan_bot_messages INTEGER DEFAULT 0,
-                    scan_message_updates INTEGER DEFAULT 0,
+                    scan_message_updates INTEGER DEFAULT 1,
                     permission_warning_muted INTEGER DEFAULT 0,
                     active INTEGER DEFAULT 1
                 )
@@ -105,7 +105,7 @@ class Database:
             if 'permission_warning_muted' not in columns:
                 await conn.execute('ALTER TABLE server_config ADD COLUMN permission_warning_muted INTEGER DEFAULT 0')
             if 'scan_message_updates' not in columns:
-                await conn.execute('ALTER TABLE server_config ADD COLUMN scan_message_updates INTEGER DEFAULT 0')
+                await conn.execute('ALTER TABLE server_config ADD COLUMN scan_message_updates INTEGER DEFAULT 1')
             
             # Ensure legacy databases include last_notification_sent column
             async with conn.execute("PRAGMA table_info(user_reputation)") as cursor:
@@ -130,7 +130,7 @@ class Database:
                 'warning_threshold': result[4] if result[4] is not None else 10,
                 'use_global_hashes': result[5] if result[5] is not None else 1,
                 'scan_bot_messages': result[6] if result[6] is not None else 0,
-                'scan_message_updates': result[7] if result[7] is not None else 0,
+                'scan_message_updates': result[7] if result[7] is not None else 1,
                 'permission_warning_muted': result[8] if result[8] is not None else 0,
                 'active': result[9] if result[9] is not None else 1
             }

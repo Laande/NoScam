@@ -90,68 +90,50 @@ def setup_config_commands(tree, bot, db):
                 msg += "\n*⚠️ Warning: Setting a warning threshold too high may lead to many warnings!*"
         await interaction.followup.send(msg)
 
-    @tree.command(name="toggle_global_hashes", description="Enable or disable global hash database")
-    @app_commands.describe(toggle="Choose Enable to turn on, Disable to turn off")
-    @app_commands.choices(toggle=[
-        app_commands.Choice(name="Enable", value="true"),
-        app_commands.Choice(name="Disable", value="false")
-    ])
+    @tree.command(name="settings", description="Configure bot settings for this server")
+    @app_commands.describe(setting="Setting to change", toggle="Choose Enable to turn on, Disable to turn off")
+    @app_commands.choices(
+        setting=[
+            app_commands.Choice(name="Scan Message Updates", value="scan_message_updates"),
+            app_commands.Choice(name="Scan Bot Messages", value="scan_bot_messages"),
+            app_commands.Choice(name="Global Hashes", value="use_global_hashes")
+        ],
+        toggle=[
+            app_commands.Choice(name="Enable", value="true"),
+            app_commands.Choice(name="Disable", value="false")
+        ]
+    )
     @app_commands.default_permissions(administrator=True)
-    async def toggle_global_hashes(interaction: discord.Interaction, toggle: app_commands.Choice[str]):
+    async def settings(interaction: discord.Interaction, setting: app_commands.Choice[str], toggle: app_commands.Choice[str]):
         await interaction.response.defer()
         guild_id = str(interaction.guild.id)
-        use_global = toggle.value == "true"
-        
-        await db.set_use_global_hashes(guild_id, use_global)
-        bot.invalidate_config_cache(guild_id)
-        
-        status = "enabled" if use_global else "disabled"
-        await interaction.followup.send(
-            f"✅ Global hash database **{status}** for this server.\n"
-            f"{'The bot will now use both global and server-specific hashes.' if use_global else 'The bot will now only use server-specific hashes.'}"
-        )
-    
-    @tree.command(name="toggle_scan_bots", description="Enable or disable scanning messages from bots")
-    @app_commands.describe(toggle="Choose Enable to turn on, Disable to turn off")
-    @app_commands.choices(toggle=[
-        app_commands.Choice(name="Enable", value="true"),
-        app_commands.Choice(name="Disable", value="false")
-    ])
-    @app_commands.default_permissions(administrator=True)
-    async def toggle_scan_bots(interaction: discord.Interaction, toggle: app_commands.Choice[str]):
-        await interaction.response.defer()
-        guild_id = str(interaction.guild.id)
-        scan_bots = toggle.value == "true"
-        
-        await db.set_scan_bot_messages(guild_id, scan_bots)
-        bot.invalidate_config_cache(guild_id)
-        
-        status = "enabled" if scan_bots else "disabled"
-        await interaction.followup.send(
-            f"✅ Bot message scanning **{status}** for this server.\n"
-            f"{'The bot will now scan messages from other bots.' if scan_bots else 'The bot will now ignore messages from other bots.'}"
-        )
+        enabled = toggle.value == "true"
+        status = "enabled" if enabled else "disabled"
 
-    @tree.command(name="scan_message_updates", description="Enable or disable scanning messages when attachments are edited/added")
-    @app_commands.describe(toggle="Choose Enable to turn on, Disable to turn off")
-    @app_commands.choices(toggle=[
-        app_commands.Choice(name="Enable", value="true"),
-        app_commands.Choice(name="Disable", value="false")
-    ])
-    @app_commands.default_permissions(administrator=True)
-    async def scan_message_updates(interaction: discord.Interaction, toggle: app_commands.Choice[str]):
-        await interaction.response.defer()
-        guild_id = str(interaction.guild.id)
-        scan_updates = toggle.value == "true"
+        if setting.value == "scan_message_updates":
+            await db.set_scan_message_updates(guild_id, enabled)
+            description = (
+                'The bot will scan messages when attachments are edited or added.' if enabled
+                else 'The bot will ignore message updates.'
+            )
+            name = "Message update scanning"
+        elif setting.value == "scan_bot_messages":
+            await db.set_scan_bot_messages(guild_id, enabled)
+            description = (
+                'The bot will now scan messages from other bots.' if enabled
+                else 'The bot will now ignore messages from other bots.'
+            )
+            name = "Bot message scanning"
+        else:
+            await db.set_use_global_hashes(guild_id, enabled)
+            description = (
+                'The bot will now use both global and server-specific hashes.' if enabled
+                else 'The bot will now only use server-specific hashes.'
+            )
+            name = "Global hash database"
 
-        await db.set_scan_message_updates(guild_id, scan_updates)
         bot.invalidate_config_cache(guild_id)
-
-        status = "enabled" if scan_updates else "disabled"
-        await interaction.followup.send(
-            f"✅ Message update scanning **{status}** for this server.\n"
-            f"{'The bot will scan messages when attachments are edited or added.' if scan_updates else 'The bot will ignore message updates.'}"
-        )
+        await interaction.followup.send(f"✅ {name} **{status}** for this server.\n{description}")
     
     @tree.command(name="info", description="Show informations about the server's configuration and statistics")
     @app_commands.default_permissions(moderate_members=True)

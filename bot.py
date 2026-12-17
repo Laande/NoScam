@@ -282,7 +282,7 @@ async def on_raw_message_edit(payload: discord.RawMessageUpdateEvent):
         return
 
     server_config = await get_cached_config(str(guild_id))
-    if not server_config or server_config.get('scan_message_updates', 0) != 1:
+    if not server_config or server_config.get('scan_message_updates', 1) != 1:
         return
 
     data = payload.data

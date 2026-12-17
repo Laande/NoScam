@@ -104,7 +104,7 @@ Global hash database may be shared across servers to improve scam detection, but
 Server administrators have the right to:
 - Request a copy of their server's data (via `/export_hashes`)
 - Request deletion of their server's data (via `/delete_server_data` command)
-- Opt-out of global hash usage (via `/toggle_global_hashes`)
+- Opt-out of global hash usage (via `/settings`)
 - Manage false positives
 
 **Data Deletion:**
