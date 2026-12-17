@@ -69,6 +69,7 @@ class Bot(discord.Client):
             self.queue_processor_task.cancel()
         if self.status_task:
             self.status_task.cancel()
+        await self.db.close()
         await super().close()
 
 bot = Bot()

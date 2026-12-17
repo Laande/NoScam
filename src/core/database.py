@@ -1,4 +1,5 @@
 import aiosqlite
+import asyncio
 import json
 from datetime import datetime
 from typing import List, Optional, Dict
@@ -8,18 +9,27 @@ class Database:
     def __init__(self, db_path='scam_detector.db'):
         self.db_path = db_path
         self._global_hashes_cache = None
+        self._conn = None
+        self._lock = asyncio.Lock()
+
+    async def close(self):
+        if self._conn is not None:
+            await self._conn.close()
+            self._conn = None
     
     @asynccontextmanager
     async def get_connection(self):
-        conn = await aiosqlite.connect(self.db_path)
-        try:
-            yield conn
-            await conn.commit()
-        except Exception:
-            await conn.rollback()
-            raise
-        finally:
-            await conn.close()
+        async with self._lock:
+            if self._conn is None:
+                conn = aiosqlite.connect(self.db_path)
+                conn.daemon = True
+                self._conn = await conn
+            try:
+                yield self._conn
+                await self._conn.commit()
+            except Exception:
+                await self._conn.rollback()
+                raise
     
     async def init_database(self):
         async with self.get_connection() as conn:
