@@ -49,4 +49,4 @@ def extract_image_urls_from_message(message) -> list:
             if 'cdn.discordapp.com' in cleaned_url.lower():
                 image_urls.append(cleaned_url)
 
-    return image_urls
+    return [url for url in image_urls if url.startswith(('http://', 'https://'))]
