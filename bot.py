@@ -293,6 +293,10 @@ async def on_raw_message_edit(payload: discord.RawMessageUpdateEvent):
     if not server_config or server_config.get('scan_message_updates', 1) != 1:
         return
 
+    channel_id = str(payload.channel_id)
+    if channel_id in (server_config.get('blacklist_channel_id'), server_config.get('report_channel_id')):
+        return
+
     image_urls = extract_image_urls_from_message(payload.data)
     if payload.cached_message is not None:
         old_urls = set(extract_image_urls_from_message(payload.cached_message))
