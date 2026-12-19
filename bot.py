@@ -298,9 +298,11 @@ async def on_raw_message_edit(payload: discord.RawMessageUpdateEvent):
         return
 
     image_urls = extract_image_urls_from_message(payload.data)
-    if payload.cached_message is not None:
-        old_urls = set(extract_image_urls_from_message(payload.cached_message))
-        image_urls = [url for url in image_urls if url not in old_urls]
+    if not image_urls or payload.cached_message is None:
+        return
+
+    old_urls = set(extract_image_urls_from_message(payload.cached_message))
+    image_urls = [url for url in image_urls if url not in old_urls]
     if not image_urls:
         return
 
